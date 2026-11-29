@@ -2,6 +2,8 @@
 
 Open `/scene-lab.html` on the Vite server (`npm run dev`). This is a separate visual experiment; game scripts and production artwork are unchanged.
 
+Room 1 automatically loads `public/assets/scene-lab/room1-default.json` as its starting project. This is the Scene Lab default only; it does not change the normal game's room artwork. The project embeds PNGs (about 43.5 MB). Editor changes are still session-only; saving downloads a project file.
+
 ## Smallest useful experiment
 
 Rooms 1–2, source object IDs/rectangles scaled to the master, four draggable convex mask corners, independent state layers, source object z-mask reference, master comparison, full-image masked patches, approximate hinged/sliding movement, clean-plate import, undo/redo and self-contained JSON save/load. No generation service or paid request is connected.
@@ -15,7 +17,7 @@ Click **Ladda rum 1-exempel** to compare the user's master and edited background
 3. Generate externally, then import the returned full image into the selected layer. Mismatched dimensions are rejected, not silently resized.
 4. Compare against the master and other active states. Adjust the export mask as needed. The compositor preserves pixels outside the export mask; it cannot correct changes or misalignment inside it.
 5. Export patch PNG or **Patch + placering (JSON)**. The bundle includes embedded RGBA PNG, integer x/y/width/height, room/object ID, experimental state label and master coordinate dimensions. State labels are not yet bindings to SCUMM bits.
-6. Save the project before switching rooms/reloading. Projects embed images and can be large; there is no automatic persistence.
+6. Save the project before switching rooms/reloading. Projects embed images and can be large; editor changes are not auto-saved. Room 1 starts from the default project above when the page is freshly opened.
 
 ## Geometry experiment
 
@@ -80,3 +82,11 @@ Verification: 66 tests and production build passed, including original kazoo and
 
 ## Default art and play controls — 2026-11-26
 Unauthored playtest rooms now use all 58 cropped backgrounds. Authored room canvases retain precedence. Use `originalAssets=1` on normal game URL for original art. Game menu contains Save/Load; inventory is six items per page, beside verbs, and completed actions return to Walk. First item selection remains Use until a second item/scene target is chosen. Asset provenance/aspect checks: docs/evidence/cropped-background-import.json. Raw crop inputs for rooms 3,11,17,26,52,54 still differ from source proportions; imported as supplied without further UV cropping.
+
+## Scene Lab — placerbara punktljus (2026-11-27)
+
+Ett rum kan nu ha upp till 16 valfria punktljus. I **Punktljus**-panelen lägger du till ett ljus, väljer markören på scenbilden och drar den till en plats. Fälten justerar läge/djup, styrka, räckvidd och färg; ljus kan stängas av eller tas bort. Placering och fältändringar ingår i undo och sparas med Scene Lab-projektet. `pointLights` är valfritt, så äldre projekt utan fältet fortsätter att öppnas.
+
+Ljusprofilen skickas till 3D-geometrins preview och till Zak när just det redigerade rummet startas i Scene Labs provspel. Det ändrar inte vanliga spelets ljusprofil. Punktljus belyser materialytor med normala material; objektens bildfront följer fortfarande **Belys även bildens front**, som är avstängt från början. Sidor och interiörer får materialbelysning.
+
+Begränsningar: bakgrundsbilden och vanliga platta patchar reljussätts inte. Punktljusen skapar inte egna skuggkartor; den befintliga riktade ljuskällans skugga är oförändrad. Geometrin renderas fortfarande i separata objektpass, så ljus ger ingen gemensam djupbuffer eller skuggkastning mellan objekt och Zak. Spara/exportera projektet för att behålla redigeringarna; de skrivs inte automatiskt till standardfilen.

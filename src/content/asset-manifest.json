@@ -5,7 +5,7 @@
       "kind": "gltf",
       "source": "assets/characters/zak-animated.glb",
       "walkAnimation": "walking_2_inplace",
-      "idleAnimation": "Idle_9",
+      "idleAnimation": "Listening_Gesture",
       "fallback": "procedural-placeholder"
     }
   },

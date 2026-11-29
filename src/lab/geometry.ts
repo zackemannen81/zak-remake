@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {bounds,geometryDefaults,lightingDefaults,type Lighting,type Layer} from './model';
+import {bounds,geometryDefaults,lightingDefaults,type Lighting,type Layer,type PointLight} from './model';
 
 // Screen-aligned source front, true depth and hinge rotation; an oblique projection
 // keeps the authored closed face registered with the background pixels.
@@ -17,13 +17,14 @@ export class GeometryPreview {
  private renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
  private textures=new Map<string,THREE.Texture>();
  private texture(src:string,images:Map<string,HTMLImageElement>){if(!this.textures.has(src)){const image=images.get(src);if(!image)throw Error('3D-textur saknas');const texture=new THREE.Texture(image);texture.colorSpace=THREE.SRGBColorSpace;texture.needsUpdate=true;this.textures.set(src,texture);}return this.textures.get(src)!;}
- render(l:Layer,w:number,h:number,master:string,images:Map<string,HTMLImageElement>,light:Lighting=lightingDefaults){
+ render(l:Layer,w:number,h:number,master:string,images:Map<string,HTMLImageElement>,light:Lighting=lightingDefaults,pointLights:PointLight[]=[]){
  const r=this.renderer,g=l.geometry??geometryDefaults;r.setSize(w,h,false);r.setClearColor(0,0);r.localClippingEnabled=true;r.outputColorSpace=THREE.SRGBColorSpace;
  const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera(0,w,0,-h,0.1,10000);camera.position.z=4000;camera.updateMatrixWorld();
  const area=bounds(l.quad),cx=area.x+area.width/2,cy=-area.y-area.height/2;
  r.shadowMap.enabled=light.enabled&&light.shadows;r.shadowMap.type=THREE.PCFShadowMap;
  const sun=new THREE.DirectionalLight(light.color,light.intensity);sun.position.set(cx+light.x,cy+light.y,light.z);sun.target.position.set(cx,cy,0);sun.castShadow=r.shadowMap.enabled;
  const extent=Math.max(area.width,area.height)+g.depth*2+light.margin*2;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:1,far:6000});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);sun.shadow.radius=light.softness;sun.shadow.bias=-0.0002;sun.shadow.normalBias=0.3;scene.add(sun,sun.target,new THREE.AmbientLight('#ffffff',light.ambient));
+  for(const source of pointLights){if(!source.enabled)continue;const scale=h/128;const lamp=new THREE.PointLight(source.color,source.intensity*600*scale*scale,source.distance*h,2);lamp.position.set(source.x*w,-source.y*h,source.z*h);scene.add(lamp);}
  const receiverGeo=new THREE.PlaneGeometry(area.width+light.margin*2,area.height+light.margin*2),receiverMat=new THREE.ShadowMaterial({opacity:light.opacity,depthWrite:false});const receiver=new THREE.Mesh(receiverGeo,receiverMat);receiver.position.set(cx,cy,-0.5);receiver.receiveShadow=true;receiver.visible=light.enabled&&light.shadows;scene.add(receiver);
  let helper:THREE.LineSegments|undefined;if(light.helpers){helper=new THREE.LineSegments(new THREE.EdgesGeometry(receiverGeo),new THREE.LineBasicMaterial({color:'#65d9d0'}));helper.position.copy(receiver.position);scene.add(helper);}
  const group=new THREE.Group();group.matrixAutoUpdate=false;

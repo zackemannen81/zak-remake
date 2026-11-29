@@ -1,6 +1,6 @@
 import {ActorGroundEffects} from './ActorGroundEffects';
 import {actorEnvironmentDefaults,type ActorEnvironment} from './actorEnvironment';
-import {lightingDefaults,type Lighting} from '../lab/model';
+import {lightingDefaults,type Lighting,type PointLight as LabPointLight} from '../lab/model';
 import runtimeAssets from '../content/runtime-assets.json';
 import { npcVisuals } from '../scenes/npcVisuals';
 import { assetUrl } from '../content/runtimeAssets';
@@ -101,9 +101,12 @@ export class GameRenderer {
   private readonly groundEffects=new ActorGroundEffects();
   private readonly keyLight=new THREE.DirectionalLight(0xffe4bb,1.6);
   private readonly ambientLight=new THREE.HemisphereLight(0xfff1d8,0x526071,1.3);
-  private readonly environmentProfiles=new Map<number,{lighting?:Lighting;actor?:ActorEnvironment}>();
-  setRoomEnvironment(roomId:number,lighting?:Lighting,actor?:ActorEnvironment):void {
-    this.environmentProfiles.set(roomId,{lighting,actor});
+  private readonly environmentProfiles=new Map<number,{lighting?:Lighting;actor?:ActorEnvironment;pointLights?:LabPointLight[]}>();
+  private activePointLightRoom=-1;
+  private activePointLightSignature='';
+  private activePointLights:THREE.PointLight[]=[];
+  setRoomEnvironment(roomId:number,lighting?:Lighting,actor?:ActorEnvironment,pointLights?:LabPointLight[]):void {
+    this.environmentProfiles.set(roomId,{lighting,actor,pointLights});
   }
   private labTextures = new Map<number, THREE.CanvasTexture>();
   private labObjectIds = new Map<number, Set<number>>();
@@ -226,6 +229,7 @@ export class GameRenderer {
     }
     this.lastFrameTime = performance.now();
     const profile=this.environmentProfiles.get(room.id);
+    this.updatePointLights(room,profile?.pointLights??[]);
     const light=profile?.lighting??{...lightingDefaults,x:250};
     const ground=profile?.actor??actorEnvironmentDefaults(room.id);
     this.keyLight.color.set(light.color);
@@ -244,9 +248,26 @@ export class GameRenderer {
       this.renderer.setRenderTarget(this.groundEffects.target);
       this.renderer.render(this.scene,this.camera);
       this.renderer.setRenderTarget(null);this.renderer.setClearColor(clear,alpha);
-      this.scene.background=background;this.roomLayer.visible=true;this.scriptActorLayer.visible=true;this.groundEffects.mesh.visible=true;
+      this.scene.background=background;this.roomLayer.visible=true;this.scriptActorLayer.visible=true;this.groundEffects.mesh.visible=true;    
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private updatePointLights(room:RoomData,sources:LabPointLight[]):void {
+    const signature=JSON.stringify(sources);
+    if(this.activePointLightRoom===room.id&&this.activePointLightSignature===signature)return;
+    for(const light of this.activePointLights)this.world.remove(light);
+    this.activePointLights=[];
+    this.activePointLightRoom=room.id;
+    this.activePointLightSignature=signature;
+    const scale=room.height/128;
+    for(const source of sources){
+      if(!source.enabled)continue;
+      const light=new THREE.PointLight(source.color,source.intensity*600*scale*scale,source.distance*room.height,2);
+      light.position.set(source.x*room.width,source.y*room.height,source.z*room.height);
+      this.world.add(light);
+      this.activePointLights.push(light);
+    }
   }
 
   destroy(): void {
@@ -589,7 +610,8 @@ export class GameRenderer {
         if (node instanceof THREE.Mesh) {
           node.castShadow = true;
           // Ground shadows use the animated silhouette; avoid self-shadow acne in the mirrored 2D world.
-          node.receiveShadow = false;
+          node.receiveShadow = true;
+          node.normalMatrix.getNormalMatrix(node.matrixWorld);
         }
       });
       this.externalActor = visual;
