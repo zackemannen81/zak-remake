@@ -99,8 +99,8 @@ function createZPlaneDepthTexture(width: number, height: number, pixels: Uint8Ar
 
 export class GameRenderer {
   private readonly groundEffects=new ActorGroundEffects();
-  private readonly keyLight=new THREE.DirectionalLight(0xffe4bb,1.6);
-  private readonly ambientLight=new THREE.HemisphereLight(0xfff1d8,0x526071,1.3);
+  private readonly keyLight=new THREE.DirectionalLight(0xffe4bb,0.8);
+  private readonly ambientLight=new THREE.HemisphereLight(0xfff1d8,0x526071,0.65);
   private readonly environmentProfiles=new Map<number,{lighting?:Lighting;actor?:ActorEnvironment;pointLights?:LabPointLight[]}>();
   private activePointLightRoom=-1;
   private activePointLightSignature='';

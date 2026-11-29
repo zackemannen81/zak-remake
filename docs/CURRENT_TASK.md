@@ -2,7 +2,7 @@
 Status: In Progress
 Owner: Agent 008
 Created: 2026-11-21
-Last updated: 2026-11-22
+Last updated: 2026-11-27
 
 ## Task summary
 Start the actual game implementation with Three.js, TypeScript and Vite, using the already-exported original room/object metadata rather than repeating extraction. Deliver a locally runnable and testable point-and-click slice for source rooms 1–3: real scene assets and IDs, classic verbs, inventory, actor movement, deterministic state/scheduler and save/load. Integrate the user's GLB and intro music through a manifest without modifying or regenerating them; retain placeholders/fallbacks if either fails to load.
@@ -184,3 +184,6 @@ GLB lighting now uses per-room Scene Lab lighting color, key intensity, ambient 
 Project v1 accepts optional actorEnvironment, validates finite ranges and retains compatibility with old files. Settings save with the room and reach GameRenderer through LabPlayRuntime. Scene Lab controls are under “Karaktär · ljus, skugga & reflektion”; use Provspela to preview them.
 Limitations: image-space planar projection, not reconstructed floor/mirror geometry. Furniture does not receive shadows, floor boundary is horizontal, and reflective material regions are not masked individually. GLB self-shadow mapping was removed after visual inspection exposed acne in the mirrored coordinate system; cast shadow uses animated rendered silhouette. Actor effects add one fixed960×384 render pass. Room profiles from editor projects apply in playtest, not globally installed artwork.
 Verification:92 tests passed; browser standard room2 GLB rendering and editor profile save/import/playtest passed without JS or shader errors after fixing reserved GLSL identifier. Screenshots inspected. Production build passed (known chunk advisory); final polish rechecked separately. No commit/push.
+
+## Lighting defaults adjustment — 2026-11-27
+Lowered the shared default directional/key light intensity from 1.1 to 0.8 and ambient fill from 1.3 to 0.65; renderer startup light values now match those defaults. Expanded the Scene Lab point-light intensity validation ceiling from 4 to 8. Existing saved room profiles retain their stored lighting values. Tests and reviews were intentionally skipped at the user's request. ZMATAMR-0002 remains In Progress; its broader gameplay and Scene Lab acceptance scope is unfinished and is not archived as complete.
